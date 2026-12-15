@@ -1,0 +1,23 @@
+{
+  "name": "@traca/cli",
+  "version": "0.1.0",
+  "description": "Check and trace a qms/ folder on your machine, offline.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "traca": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/bin.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@traca/qms": "workspace:*"
+  }
+}
