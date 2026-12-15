@@ -1,4 +1,4 @@
-import type { Gap, GapKind, Problem } from "@traca/qms";
+import type { Cite, Gap, GapKind, Problem } from "@traca/qms";
 
 export type Format = "text" | "github" | "json";
 
@@ -82,10 +82,22 @@ export function gapMessage(gap: Gap): string {
     case "unknown-id-in-code":
       return `The code names ${gap.id}, but no record has this id.${meant}`;
     case "unknown-id-in-commit":
-      return `${gap.sha.slice(0, 7)} "${gap.subject}" cites ${gap.id}, but no record has this id.${meant}`;
+      return `${gap.sha.slice(0, 7)} "${gap.subject}" cites ${gap.id}, but no record has this id.${meant}${fixOf(gap)}`;
     case "commit-without-trailer":
-      return `${gap.sha.slice(0, 7)} "${gap.subject}" changes annotated code but has no "Implements:" or "Verifies:" trailer.`;
+      return `${gap.sha.slice(0, 7)} "${gap.subject}" changes annotated code but has no "Implements:" or "Verifies:" trailer.${likelyOf(gap.likely)}${fixOf(gap)}`;
   }
+}
+
+/** What the code a commit changed names: a suggestion, never a link. */
+function likelyOf(likely: Cite[]): string {
+  const ids = [...new Set(likely.map((cite) => cite.id))];
+  if (ids.length === 0) return "";
+  if (ids.length === 1) return ` The code it changed names ${ids[0]}.`;
+  return ` The code it changed names ${ids.join(", ")}.`;
+}
+
+function fixOf(gap: { fix?: string }): string {
+  return gap.fix ? ` Trace it with: ${gap.fix}` : "";
 }
 
 export function gapFinding(gap: Gap, failing: boolean, paths: Paths): Finding {

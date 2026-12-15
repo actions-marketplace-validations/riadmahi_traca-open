@@ -13,7 +13,7 @@ export function renderReport(
   const title = `Trace matrix${project ? `: ${project}` : ""}`;
   const { counts } = trace;
   const summary = [
-    `${counts.tested} of ${counts.requirements} requirements verified`,
+    `${counts.verified} of ${counts.requirements} requirements verified`,
     `${counts.validated} of ${counts.needs} needs validated`,
     `${counts.risks} risks`,
     `${trace.gaps.length} gaps`,

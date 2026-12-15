@@ -1,11 +1,12 @@
 import { relative, sep } from "node:path";
 import {
+  allPrefixes,
   FORMAT_VERSION,
   fileReferences,
+  needsDiff,
   prefixesOf,
   trace,
   validateTree,
-  type Commit,
   type Gap,
   type GapKind,
   type Trace,
@@ -22,7 +23,13 @@ import {
   type Paths,
 } from "./output.ts";
 import { renderReport, type ReportFormat } from "./report.ts";
-import { readCode, readCommits, readQms, type Place } from "./repository.ts";
+import {
+  readChanges,
+  readCode,
+  readCommits,
+  readQms,
+  type Place,
+} from "./repository.ts";
 import { UsageError } from "./usage.ts";
 
 /** What a command prints, and the exit code it ends with. */
@@ -116,14 +123,36 @@ export async function buildTrace(
         fileReferences(file.path, file.text, prefixes),
       )
     : [];
-  const history: Commit[] = commits
-    ? await readCommits(place.root, commits)
-    : [];
+  const history = commits ? await readCommits(place.root, commits) : [];
+  const qmsFolder = relative(place.root, place.qms).split(sep).join("/");
+  const known = new Set(tree.items.map((item) => item.data.id));
+  const explained = history
+    .filter((commit) => needsDiff(commit, { known, prefixes, qmsFolder }))
+    .slice(0, DIFFS)
+    .map((commit) => commit.sha);
+  const { diffs, linesAt } = code
+    ? await readChanges(
+        place,
+        explained,
+        `(${allPrefixes(prefixes).join("|")})[-_][0-9]+`,
+      )
+    : {};
   return {
     tree,
-    trace: trace({ tree, prefixes, references, commits: history }),
+    trace: trace({
+      tree,
+      prefixes,
+      references,
+      commits: history,
+      diffs,
+      linesAt,
+      qmsFolder,
+    }),
   };
 }
+
+/** How many commits' changes are read, newest first, to explain them. */
+const DIFFS = 40;
 
 /** `traca trace`: the trace and its gaps. */
 export async function traceCommand(
@@ -137,15 +166,19 @@ export async function traceCommand(
     options.failOn.has(gap.kind) || gap.kind === "dangling-link";
   const failing = result.gaps.filter(fails);
   const exitCode = failing.length > 0 || tree.problems.length > 0 ? 1 : 0;
-  if (options.format === "json")
+  if (options.format === "json") {
+    // `code` repeats the rows' references and the commits, in full.
+    const shown: Partial<Trace> = { ...result };
+    delete shown.code;
     return {
       output: JSON.stringify(
-        { format: FORMAT_VERSION, ...result, problems: tree.problems },
+        { format: FORMAT_VERSION, ...shown, problems: tree.problems },
         null,
         2,
       ),
       exitCode,
     };
+  }
 
   // A broken link is both a format problem and a gap: show it once, as the gap.
   const ownProblems = tree.problems.filter(
@@ -158,7 +191,7 @@ export async function traceCommand(
   ];
   const { counts } = result;
   const summary = [
-    `Requirements verified: ${counts.tested} of ${counts.requirements}.`,
+    `Requirements verified: ${counts.verified} of ${counts.requirements}.`,
     `Needs validated: ${counts.validated} of ${counts.needs}.`,
     `Risks: ${counts.risks}.`,
     ownProblems.length > 0
