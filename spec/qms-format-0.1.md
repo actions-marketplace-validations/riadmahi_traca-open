@@ -383,17 +383,21 @@ rules:
     source: QP-007 §4.2
 ```
 
-| Rule                            | Settings                | Says                                                              |
-| ------------------------------- | ----------------------- | ----------------------------------------------------------------- |
-| `reviewed-before-merge`         | `branches`, `approvals` | a pull request is approved by someone other than its author       |
-| `names-approved-requirement`    | `branches`              | a pull request names at least one approved requirement            |
-| `tests-pass-before-merge`       | `branches`              | tests pass on a pull request's last commit before it is merged    |
-| `requirement-approved-first`    | `branches`              | a requirement is approved before code implementing it is merged   |
-| `risk-review-on-control-change` | none                    | a change to a control measure is followed by a review of the risk |
-| `soup-assessed`                 | none                    | every new dependency has a SOUP record                            |
-| `release-signed`                | `tags`                  | every release tag has a signed released version                   |
-| `issue-analysed-in-time`        | `issues`, `days`        | an issue of these types is analysed within the days               |
-| `issue-closed-by-another`       | `issues`                | an issue is closed by someone other than who opened it            |
+| Rule                            | Settings                | Clause           | Says                                                              |
+| ------------------------------- | ----------------------- | ---------------- | ----------------------------------------------------------------- |
+| `reviewed-before-merge`         | `branches`, `approvals` | IEC 62304 §5.5.3 | a pull request is approved by someone other than its author       |
+| `names-approved-requirement`    | `branches`              | IEC 62304 §5.1.1 | a pull request names at least one approved requirement            |
+| `tests-pass-before-merge`       | `branches`              | IEC 62304 §5.6.7 | tests pass on a pull request's last commit before it is merged    |
+| `requirement-approved-first`    | `branches`              | IEC 62304 §5.2.6 | a requirement is approved before code implementing it is merged   |
+| `risk-review-on-control-change` | none                    | IEC 62304 §7.4   | a change to a control measure is followed by a review of the risk |
+| `soup-assessed`                 | none                    | IEC 62304 §8.1.2 | every new dependency has a SOUP record                            |
+| `release-signed`                | `tags`                  | IEC 62304 §5.8   | every release tag has a signed released version                   |
+| `issue-analysed-in-time`        | `issues`, `days`        | ISO 13485 §8.3   | an issue of these types is analysed within the days               |
+| `issue-closed-by-another`       | `issues`                | ISO 13485 §8.3   | an issue is closed by someone other than who opened it            |
+
+The clause is the one the rule most often answers, for the reader who looks
+it up; `ruleSentence` in `@traca/qms` says each rule, with its settings, as
+one plain sentence.
 
 | Setting     | Type                                                       | Default                |
 | ----------- | ---------------------------------------------------------- | ---------------------- |
@@ -487,25 +491,69 @@ Verifies: REQ-002, REQ-003
 
 The same rules apply to the body of a pull request.
 
+### 9.1 Follow-up commits
+
+History is not rewritten to add a forgotten trailer. A **follow-up commit**
+traces earlier commits instead: it changes no file, names each commit it
+traces by its SHA (7 characters or more) anywhere in its message, and
+carries the trailers those commits should have had.
+
+```
+chore: trace 1a2b3c4
+
+Implements: REQ-002
+```
+
+```
+git commit --allow-empty -m "chore: trace 1a2b3c4" -m "Implements: REQ-002"
+```
+
+- Only a commit that changes no file traces the commits it names; a commit
+  that changes code and mentions an older one in passing does not.
+- It traces only commits older than itself.
+- A commit traced this way keeps its missing trailer on record, as traced
+  later; it is no longer a gap. A trailer that cited an id no record has is
+  settled the same way.
+
 ## 10. The trace and its gaps
 
 This section is informative: it says what the reference command line
 reports with `traca trace`, so that tools reading the format agree on what a
 gap is.
 
-| Gap                      | When                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `untested`               | a requirement no test `verifies`, that no requirement `derives_from`, and that has no `verification`            |
-| `need-not-validated`     | a need no test `validates`, with no `validation`                                                                |
-| `risk-not-reduced`       | a risk whose score (before control, else after) is above `acceptable_up_to` and that no requirement `mitigates` |
-| `control-not-verified`   | a requirement that `mitigates` a risk, which no test `verifies`                                                 |
-| `dangling-link`          | an `unknown-reference` or `forbidden-link` problem                                                              |
-| `unknown-id-in-code`     | an annotation or test name (§8) cites an id no record has                                                       |
-| `unknown-id-in-commit`   | a trailer (§9) cites an id no record has                                                                        |
-| `commit-without-trailer` | a non-merge commit with no trailer changes a file that holds an annotation or test name                         |
+| Gap                      | When                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `untested`               | a requirement no test `verifies`, that no requirement `derives_from`, and whose `verification` is neither `inspection` nor `analysis`                          |
+| `need-not-validated`     | a need no test `validates`, with no `validation`                                                                                                               |
+| `risk-not-reduced`       | a risk whose score (before control, else after) is above `acceptable_up_to` and that no requirement `mitigates`                                                |
+| `control-not-verified`   | a requirement that `mitigates` a risk, which no test `verifies`                                                                                                |
+| `dangling-link`          | an `unknown-reference` or `forbidden-link` problem                                                                                                             |
+| `unknown-id-in-code`     | an annotation or test name (§8) cites an id no record has                                                                                                      |
+| `unknown-id-in-commit`   | a trailer (§9) cites an id no record has, and no follow-up commit (§9.1) traced that commit since                                                              |
+| `commit-without-trailer` | a non-merge commit with no trailer changes code in behaviour (below) where an annotation or test name is, or adds one, and no follow-up commit traced it since |
 
 A requirement decomposed into others is verified through them: their own
 gaps are counted on them. A risk with no estimate is not a gap yet.
+
+The reference command line counts requirements two ways: **tested**, by a
+test or through the requirements derived from them, and **verified**, which
+also counts `verification: inspection` or `analysis`. Only the second rule
+decides the `untested` gap.
+
+**Changes in behaviour.** When a tool reads what a commit changed, a block
+of changes whose removed and added code are the same once comments, blank
+lines and spacing are set aside changes no behaviour, and needs no trailer.
+Comments are `//`, `/* … */` and lines starting with `*`; in files ending
+in `.py`, `.rb`, `.sh`, `.yml`, `.toml`, `.r`, `.pl`, `.ps1`, `.cmake` and in
+`Makefile` and `Dockerfile`, also `#`. A tool that does not read the diff
+counts every change to such a file.
+
+**What a commit likely did.** For a commit without a trailer, a tool MAY
+suggest the items it most likely implements or verifies, never as a link:
+the ids its own changes newly cite, else the annotation right above each
+block of code it changed (not in tests), else the one requirement the files
+it changed implement, when there is only one. When there is exactly one
+item, the gap carries the follow-up commit (§9.1) that settles it.
 
 ## 11. Problems
 
@@ -535,3 +583,14 @@ wording is not part of the format.
 This is version 0.1. Until 1.0, a minor version MAY add or change fields;
 each version lists its changes here. A tool SHOULD say which version it
 reads.
+
+Changes to this text within 0.1, none of which changes how a file is
+written:
+
+- §7 gives the clause each rule answers.
+- §9.1 describes follow-up commits.
+- §10 leaves out of `commit-without-trailer` the commits that changed only
+  comments or that a follow-up commit traced, and out of
+  `unknown-id-in-commit` those a follow-up commit settled; it describes the
+  suggestion of what a commit likely did, and the two counts of
+  requirements.
