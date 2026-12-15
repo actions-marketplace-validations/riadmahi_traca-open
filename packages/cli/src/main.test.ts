@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -131,7 +131,11 @@ describe("usage", () => {
 
   test("help and version", async () => {
     expect((await main(["--help"], {}, repository)).output).toMatch(/^Usage/);
-    expect((await main(["--version"], {}, repository)).output).toBe("0.1.0");
+    // The printed version follows the package's, so a release bumps both.
+    const { version } = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    expect((await main(["--version"], {}, repository)).output).toBe(version);
   });
 });
 

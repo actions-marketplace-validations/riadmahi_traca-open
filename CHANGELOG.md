@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-15)
 
 `@traca/qms` is now the single source of the qms/ tracing logic that Traca
 itself runs, so it gains the behaviour Traca had and the first version left

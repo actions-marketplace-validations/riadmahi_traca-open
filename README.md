@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # to read the pull request's commit trailers
-      - uses: riadmahi/traca-open@main # pin a release tag or a commit SHA
+      - uses: riadmahi/traca-open@v0 # or pin v0.2.0 or a full commit SHA
 ```
 
 The action runs on the GitHub runner, annotates the pull request's files
