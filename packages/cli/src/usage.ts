@@ -17,6 +17,7 @@ Options:
                     report: md (default) or html
   --commits <range> trace: also read commit trailers, like origin/main..HEAD
   --fail-on <kinds> trace: gap kinds that fail the command, comma separated,
+                    besides format problems and broken links, which always fail,
                     or "all" or "none" (default: dangling-link,
                     unknown-id-in-code,unknown-id-in-commit)
   --no-code         trace, report: do not read the code

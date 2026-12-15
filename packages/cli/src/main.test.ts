@@ -134,3 +134,19 @@ describe("usage", () => {
     expect((await main(["--version"], {}, repository)).output).toBe("0.1.0");
   });
 });
+
+describe("a broken link", () => {
+  test("is reported once by trace, and still fails it", async () => {
+    const root = project({
+      "qms/tests/TEST-001.md":
+        "---\nid: TEST-001\ntitle: T\nlinks:\n  verifies: [REQ-004]\n---\n",
+    });
+    const outcome = await main(
+      ["trace", "--format", "github", "--fail-on", "none"],
+      {},
+      root,
+    );
+    expect(outcome.output.match(/^::error .*REQ-004/gm)).toHaveLength(1);
+    expect(outcome.exitCode).toBe(1);
+  });
+});

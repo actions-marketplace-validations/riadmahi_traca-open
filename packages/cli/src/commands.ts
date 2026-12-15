@@ -6,6 +6,7 @@ import {
   trace,
   validateTree,
   type Commit,
+  type Gap,
   type GapKind,
   type Trace,
   type Tree,
@@ -131,7 +132,10 @@ export async function traceCommand(
 ): Promise<Outcome> {
   const { tree, trace: result } = await buildTrace(place, options);
   const paths = pathsFrom(place, options.cwd);
-  const failing = result.gaps.filter((gap) => options.failOn.has(gap.kind));
+  // A broken link is a format problem too, so it fails whatever --fail-on says.
+  const fails = (gap: Gap) =>
+    options.failOn.has(gap.kind) || gap.kind === "dangling-link";
+  const failing = result.gaps.filter(fails);
   const exitCode = failing.length > 0 || tree.problems.length > 0 ? 1 : 0;
   if (options.format === "json")
     return {
@@ -143,19 +147,22 @@ export async function traceCommand(
       exitCode,
     };
 
+  // A broken link is both a format problem and a gap: show it once, as the gap.
+  const ownProblems = tree.problems.filter(
+    (problem) =>
+      problem.code !== "unknown-reference" && problem.code !== "forbidden-link",
+  );
   const findings = [
-    ...tree.problems.map((problem) => problemFinding(problem, paths)),
-    ...result.gaps.map((gap) =>
-      gapFinding(gap, options.failOn.has(gap.kind), paths),
-    ),
+    ...ownProblems.map((problem) => problemFinding(problem, paths)),
+    ...result.gaps.map((gap) => gapFinding(gap, fails(gap), paths)),
   ];
   const { counts } = result;
   const summary = [
     `Requirements verified: ${counts.tested} of ${counts.requirements}.`,
     `Needs validated: ${counts.validated} of ${counts.needs}.`,
     `Risks: ${counts.risks}.`,
-    tree.problems.length > 0
-      ? `Format problems: ${tree.problems.length} (run traca check).`
+    ownProblems.length > 0
+      ? `Format problems: ${ownProblems.length} (run traca check).`
       : "",
     `Gaps: ${result.gaps.length}${failing.length ? `, ${failing.length} failing` : ""}.`,
   ]
