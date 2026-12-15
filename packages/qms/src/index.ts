@@ -170,5 +170,12 @@ export {
   type Tree,
 } from "./validate-tree.ts";
 
+export {
+  readYaml,
+  writeYaml,
+  type ParsedYaml,
+  type YamlPath,
+} from "./yaml-text.ts";
+
 /** The version of the qms/ format this package reads. */
 export const FORMAT_VERSION = "0.1";
