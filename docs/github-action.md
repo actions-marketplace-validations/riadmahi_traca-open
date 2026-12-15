@@ -1,9 +1,11 @@
-# The GitHub pull request check
+# GitHub Action: requirements traceability check on pull requests
 
 `action.yml` at the root of this repository is a GitHub Action. On every pull
 request it checks the `qms/` folder against the [format](../spec/qms-format-0.1.md),
 prints the trace, annotates the files with each problem and gap, and writes
 the trace matrix to the job summary.
+
+![The check failing on a pull request: a test links to a requirement that does not exist, and the code names a mistyped id](assets/traca-trace-errors.svg)
 
 It runs entirely on the GitHub runner. It needs no Traca account and no
 token, and it sends nothing anywhere.
@@ -25,10 +27,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # to read the pull request's commit trailers
-      - uses: OWNER/traca-open@v0.1.0 # pin a tag or a full commit SHA
+      - uses: riadmahi/traca-open@main # pin a release tag or a full commit SHA
 ```
-
-Replace `OWNER/traca-open` with where this repository is published.
 
 ## Inputs
 
@@ -44,8 +44,10 @@ Replace `OWNER/traca-open` with where this repository is published.
 
 - Every format problem (`traca check`): a missing field, a misplaced file,
   a duplicate id, a link to nothing.
-- By default, the gaps that are mistakes rather than work not done yet:
-  `dangling-link`, `unknown-id-in-code`, `unknown-id-in-commit`.
+- A link to an id that does not exist, or to the wrong kind of record,
+  whatever `fail-on` says: it is a format problem too.
+- By default, the other gaps that are mistakes rather than work not done
+  yet: `unknown-id-in-code` and `unknown-id-in-commit`.
 
 The other gaps (a requirement with no test, a risk not reduced, a commit
 without a trailer…) show as warnings. Set `fail-on: all` to make every gap

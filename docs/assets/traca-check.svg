@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="552" height="118" viewBox="0 0 552 118" role="img" aria-label="Output of traca check on the example: 9 items read, no problems">
+  <title>Output of traca check on the example: 9 items read, no problems</title>
+  <rect width="552" height="118" rx="12" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="551" height="117" rx="11.5" fill="none" stroke="#30363d"/>
+  <circle cx="22" cy="20" r="6" fill="#3d444d"/>
+  <circle cx="42" cy="20" r="6" fill="#3d444d"/>
+  <circle cx="62" cy="20" r="6" fill="#3d444d"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+  <text x="24" y="62" fill="#7ee787">$ traca check examples</text>
+  <text x="24" y="83" fill="#d6dbe1">9 items read, no problems (qms/ format 0.1).</text>
+  </g>
+</svg>

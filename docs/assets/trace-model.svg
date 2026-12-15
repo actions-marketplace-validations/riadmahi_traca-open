@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="620" viewBox="0 0 1040 620" role="img" aria-label="The qms/ trace model: requirements satisfy needs and mitigate risks, tests verify requirements and validate needs, code annotations and commit trailers name the requirements they implement">
+  <title>The qms/ trace model</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5b6470"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="620" rx="18" fill="#fbfaf7"/>
+  <rect x="0.5" y="0.5" width="1039" height="619" rx="17.5" fill="none" stroke="#e4e1d8"/>
+
+  <g fill="none" stroke="#5b6470" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M450 238 L254 146"/>
+    <path d="M590 238 L786 146"/>
+    <path d="M250 430 L446 322"/>
+    <path d="M170 416 L170 148"/>
+    <path d="M770 402 L594 318"/>
+    <path d="M520 480 L520 326"/>
+    <path d="M495 238 C 470 170, 570 170, 547 234"/>
+  </g>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#5b6470">
+    <text x="300" y="178" text-anchor="middle">satisfies</text>
+    <text x="738" y="178" text-anchor="middle">mitigates</text>
+    <text x="300" y="400" text-anchor="middle">verifies</text>
+    <text x="180" y="286">validates</text>
+    <text x="700" y="384" text-anchor="middle">@req</text>
+    <text x="532" y="420">Implements:</text>
+    <text x="520" y="164" text-anchor="middle">derives_from</text>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g>
+      <rect x="60" y="60" width="220" height="84" rx="14" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+      <text x="80" y="96" font-size="20" font-weight="600" fill="#1f2328">Need</text>
+      <text x="80" y="122" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">needs/NEED-001.md</text>
+    </g>
+    <g>
+      <rect x="760" y="60" width="220" height="84" rx="14" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+      <text x="780" y="96" font-size="20" font-weight="600" fill="#1f2328">Risk</text>
+      <text x="780" y="122" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">risks/RISK-001.md</text>
+    </g>
+    <g>
+      <rect x="400" y="238" width="240" height="84" rx="14" fill="#eef6ee" stroke="#1a7f37" stroke-width="2"/>
+      <text x="420" y="274" font-size="20" font-weight="600" fill="#1f2328">Requirement</text>
+      <text x="420" y="300" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">requirements/REQ-002.md</text>
+    </g>
+    <g>
+      <rect x="60" y="416" width="220" height="84" rx="14" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+      <text x="80" y="452" font-size="20" font-weight="600" fill="#1f2328">Test</text>
+      <text x="80" y="478" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">tests/TEST-002.md</text>
+    </g>
+    <g>
+      <rect x="760" y="380" width="220" height="84" rx="14" fill="#ffffff" stroke="#5b6470" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="780" y="416" font-size="20" font-weight="600" fill="#1f2328">Code and tests</text>
+      <text x="780" y="442" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"># @req REQ-002</text>
+    </g>
+    <g>
+      <rect x="400" y="480" width="240" height="84" rx="14" fill="#ffffff" stroke="#5b6470" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="420" y="516" font-size="20" font-weight="600" fill="#1f2328">Commit</text>
+      <text x="420" y="542" font-size="14" fill="#5b6470" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Implements: REQ-002</text>
+    </g>
+    <text x="60" y="596" font-size="14" fill="#5b6470">Solid: records in qms/, links written once. Dashed: your code and Git history, read as they are.</text>
+  </g>
+</svg>
