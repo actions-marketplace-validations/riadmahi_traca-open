@@ -1,6 +1,9 @@
 # Traca open tools: requirements traceability in Git
 
-![Requirements traceability in your Git repository: requirements, risks and tests as Markdown files next to the code, checked on your machine and traced on every pull request](docs/assets/hero.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <img src="docs/assets/hero-light.svg" alt="Requirements traceability in your Git repository: requirements, risks and tests as Markdown files next to the code, checked on your machine and traced on every pull request">
+</picture>
 
 **Keep requirements, risks, tests and procedures as Markdown files in your
 Git repository, and check the traceability matrix on your machine or on
@@ -51,7 +54,10 @@ by the same history:
 
 ## How the trace works
 
-![The trace model: requirements satisfy needs and mitigate risks, tests verify requirements and validate needs, code annotations and commit trailers name the requirements they implement](docs/assets/trace-model.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/trace-model-dark.svg">
+  <img src="docs/assets/trace-model-light.svg" alt="The trace model: requirements satisfy needs and mitigate risks, tests verify requirements and validate needs, code annotations and commit trailers name the requirements they implement">
+</picture>
 
 Each record is a Markdown file in `qms/`, named after its id:
 

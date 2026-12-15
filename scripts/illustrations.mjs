@@ -21,14 +21,16 @@ function traca(args, cwd) {
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+// Traca's night palette, as on its landing: amber prompt, sage checks.
 const COLORS = {
-  text: "#d6dbe1",
-  dim: "#8b949e",
-  prompt: "#7ee787",
-  ok: "#56d364",
-  bad: "#ff7b72",
-  warn: "#e3b341",
-  path: "#79c0ff",
+  night: "#0e1834",
+  text: "#ece5d8",
+  dim: "rgba(236, 229, 216, 0.6)",
+  prompt: "#f2a93b",
+  ok: "#bfd1b0",
+  bad: "#ec6a5a",
+  warn: "#f2a93b",
+  path: "#c9d5f0",
 };
 
 /** Wraps long lines at `width` characters, keeping their indent. */
@@ -48,7 +50,7 @@ function wrap(line, width) {
 }
 
 function colorOf(line) {
-  if (line.startsWith("$ ")) return COLORS.prompt;
+  if (line.startsWith("> ")) return COLORS.text;
   if (/^✓/.test(line)) return COLORS.ok;
   if (/^✗/.test(line)) return COLORS.bad;
   if (/ warning: /.test(line)) return COLORS.warn;
@@ -58,16 +60,16 @@ function colorOf(line) {
 }
 
 function terminal(command, output, { width = 92, title }) {
-  const lines = [`$ ${command}`, ...output.trimEnd().split("\n")].flatMap(
+  const lines = [`> ${command}`, ...output.trimEnd().split("\n")].flatMap(
     (line) => wrap(line, width),
   );
   const charWidth = 8.4;
   const lineHeight = 21;
   const w = Math.ceil(width * charWidth + 48);
-  const h = lines.length * lineHeight + 76;
+  const h = lines.length * lineHeight + 84;
   const rows = lines
     .map((line, i) => {
-      const y = 62 + i * lineHeight;
+      const y = 70 + i * lineHeight;
       // Paths before "  warning:" or "  error:" read in their own color.
       const match = /^(\S+?)( {2}(?:warning|error): .*)$/.exec(line);
       if (match)
@@ -77,11 +79,12 @@ function terminal(command, output, { width = 92, title }) {
     .join("\n  ");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escape(title)}">
   <title>${escape(title)}</title>
-  <rect width="${w}" height="${h}" rx="12" fill="#0d1117"/>
-  <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="11.5" fill="none" stroke="#30363d"/>
-  <circle cx="22" cy="20" r="6" fill="#3d444d"/>
-  <circle cx="42" cy="20" r="6" fill="#3d444d"/>
-  <circle cx="62" cy="20" r="6" fill="#3d444d"/>
+  <rect width="${w}" height="${h}" rx="16" fill="${COLORS.night}"/>
+  <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="rgba(255, 255, 255, 0.1)"/>
+  <path d="M0 40.5 H${w}" stroke="rgba(255, 255, 255, 0.1)"/>
+  <circle cx="22" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
+  <circle cx="37" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
+  <circle cx="52" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
   ${rows}
   </g>
