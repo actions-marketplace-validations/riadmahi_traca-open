@@ -1,0 +1,9 @@
+# Settings of the Oxy project. Every setting is optional.
+project: Oxy home oxygen monitor
+safety_class: B # IEC 62304: non-serious injury possible
+device_class: IIa
+
+# Scores are severity × probability, from 1 to 25.
+risk_policy:
+  acceptable_up_to: 4
+  alarp_up_to: 9
