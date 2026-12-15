@@ -1,0 +1,20 @@
+# Weekly, grouped updates: one pull request per ecosystem, so the action and
+# the command line stay current without a stream of small changes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dependencies:
+        patterns: ["*"]
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    # "/" covers .github/workflows and the root action.yml.
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
