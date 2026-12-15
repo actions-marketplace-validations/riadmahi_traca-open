@@ -1,21 +1,28 @@
-import { trailersOf, type Cite, type CodeReference } from "./code.ts";
+import type {
+  Cite,
+  CodeLine,
+  CodeReference,
+  CommitText,
+  DiffLine,
+} from "./code.ts";
+import { followUpCommand, traceCode, type CodeTrace } from "./code-trace.ts";
 import { riskPolicyOf } from "./config.ts";
+import { untestedIds } from "./coverage.ts";
 import type { Item } from "./item.ts";
 import type { Prefixes } from "./kinds.ts";
 import { linksOf, type Link } from "./links.ts";
 import type { Problem } from "./problems.ts";
-import { closestId } from "./references.ts";
 import { initialLevel, type RiskLevel } from "./risk.ts";
+import { VERIFICATION_METHODS } from "./schemas.ts";
 import type { Tree } from "./validate-tree.ts";
 
-/** A commit as `git log` gives it, with the files it changed. */
-export type Commit = {
-  sha: string;
-  parents: string[];
-  subject: string;
-  message: string;
-  files: string[];
-};
+/**
+ * A commit as `git log` gives it, with the files it changed. Author, email
+ * and date are optional here: the date tells a follow-up commit from the
+ * one it traces.
+ */
+export type Commit = Omit<CommitText, "author" | "email" | "date"> &
+  Partial<Pick<CommitText, "author" | "email" | "date">>;
 
 /** One requirement and everything that traces to it. */
 export type TraceRow = {
@@ -28,7 +35,7 @@ export type TraceRow = {
   /** Requirements derived from this one, a level down. */
   decomposedInto: string[];
   verifiedBy: string[];
-  /** `verification:` when it is shown without a test. */
+  /** `verification:`, when it is shown without a test. */
   verification?: string;
   /** `@req` annotations in the code. */
   implementedAt: CodeReference[];
@@ -37,7 +44,10 @@ export type TraceRow = {
 };
 
 export type Gap =
-  /** A requirement no test verifies, not decomposed, with no other method. */
+  /**
+   * A requirement no test verifies, not decomposed, and verified by no
+   * other method (`verification: inspection` or `analysis`).
+   */
   | { kind: "untested"; id: string; path: string }
   /** A need no test validates and that names no validation method. */
   | { kind: "need-not-validated"; id: string; path: string }
@@ -71,16 +81,29 @@ export type Gap =
       line: number;
       meant?: string;
     }
-  /** An id a commit trailer names that no item has. */
+  /** An id a commit trailer names that no item has, not traced again since. */
   | {
       kind: "unknown-id-in-commit";
       id: string;
       sha: string;
       subject: string;
       meant?: string;
+      /** A follow-up commit that settles it, ready to run. */
+      fix?: string;
     }
-  /** A commit that changed annotated code without a trailer. */
-  | { kind: "commit-without-trailer"; sha: string; subject: string };
+  /**
+   * A commit that changed traced code in behaviour without a trailer, and
+   * that no follow-up commit traced since.
+   */
+  | {
+      kind: "commit-without-trailer";
+      sha: string;
+      subject: string;
+      /** What its changes make obvious: a suggestion, never a link. */
+      likely: Cite[];
+      /** A follow-up commit that settles it, when one item is clearly right. */
+      fix?: string;
+    };
 
 export type GapKind = Gap["kind"];
 
@@ -90,9 +113,16 @@ export type Trace = {
   gaps: Gap[];
   /** Commits that cite items in their trailers, as read. */
   commits: { sha: string; subject: string; cites: Cite[] }[];
+  /** Commits without a trailer that a follow-up commit traced since. */
+  tracedLater: { sha: string; subject: string; tracedBy: string }[];
+  /** Everything read of the code and the commits. */
+  code: CodeTrace;
   counts: {
     requirements: number;
+    /** Requirements verified by a test, or through those derived from them. */
     tested: number;
+    /** Requirements verified, a test or no test: no `untested` gap. */
+    verified: number;
     needs: number;
     validated: number;
     risks: number;
@@ -106,6 +136,16 @@ export type TraceInput = {
   references?: CodeReference[];
   /** Commits to read trailers from, newest first. */
   commits?: Commit[];
+  /**
+   * What some commits added and removed (`parseChanges`), by SHA: a commit
+   * that only changed comments then needs no trailer, and the ids its
+   * changes name are what it likely did (`needsDiff` says which to read).
+   */
+  diffs?: Map<string, DiffLine[]>;
+  /** The lines that named an item right after some of those commits, by SHA. */
+  linesAt?: Map<string, CodeLine[]>;
+  /** The `qms/` folder from the root of the repository, where commits' paths start. */
+  qmsFolder?: string;
 };
 
 /** The trace of a `qms/` folder and its code, with every gap in it. */
@@ -114,6 +154,9 @@ export function trace({
   prefixes,
   references = [],
   commits = [],
+  diffs,
+  linesAt,
+  qmsFolder = "qms",
 }: TraceInput): Trace {
   const { items } = tree;
   const links = linksOf(items);
@@ -149,13 +192,14 @@ export function trace({
     };
   });
 
+  const notTested = new Set(
+    untestedIds(
+      rows.map((row) => row.id),
+      links,
+    ),
+  );
   const untested: Gap[] = rows
-    .filter(
-      (row) =>
-        row.verifiedBy.length === 0 &&
-        row.decomposedInto.length === 0 &&
-        !row.verification,
-    )
+    .filter((row) => notTested.has(row.id) && !verifiedOtherwise(row))
     .map((row) => ({ kind: "untested", id: row.id, path: row.path }));
 
   const needs = byId(items.filter((item) => item.kind === "need"));
@@ -202,54 +246,64 @@ export function trace({
       message: problem.message,
     }));
 
-  const knownIds = [...known];
-  const unknownInCode: Gap[] = references
-    .filter((ref) => !known.has(ref.id))
-    .map((ref) => {
-      const meant = closestId(ref.id, knownIds);
-      return {
-        kind: "unknown-id-in-code",
-        id: ref.id,
-        path: ref.path,
-        line: ref.line,
-        ...(meant && { meant }),
-      };
-    });
-
-  const cited = commits.flatMap((commit) => {
-    const cites = trailersOf(commit.message, prefixes);
-    return cites.length > 0
-      ? [{ sha: commit.sha, subject: commit.subject, cites }]
-      : [];
+  const code = traceCode({
+    lines: linesOfReferences(references),
+    commits: commits.map((commit) => ({
+      author: "",
+      email: "",
+      date: "",
+      ...commit,
+    })),
+    diffs,
+    linesAt,
+    known,
+    prefixes,
+    qmsFolder,
   });
-  const unknownInCommits: Gap[] = cited.flatMap(({ sha, subject, cites }) =>
-    [...new Set(cites.map((cite) => cite.id))]
-      .filter((id) => !known.has(id))
-      .map((id) => {
-        const meant = closestId(id, knownIds);
-        return {
-          kind: "unknown-id-in-commit" as const,
-          id,
-          sha,
-          subject,
-          ...(meant && { meant }),
-        };
-      }),
+
+  const unknownInCode: Gap[] = code.unknown.flatMap((found): Gap[] =>
+    "line" in found.where
+      ? [
+          {
+            kind: "unknown-id-in-code",
+            id: found.id,
+            path: found.where.line.path,
+            line: found.where.line.line,
+            ...(found.meant && { meant: found.meant }),
+          },
+        ]
+      : [],
   );
 
-  const annotated = new Set(references.map((ref) => ref.path));
-  const withoutTrailer: Gap[] = commits
-    .filter(
-      (commit) =>
-        commit.parents.length <= 1 &&
-        trailersOf(commit.message, prefixes).length === 0 &&
-        commit.files.some((path) => annotated.has(path)),
-    )
-    .map((commit) => ({
+  // A follow-up commit that names the commit traces it again: settled.
+  const unknownInCommits: Gap[] = code.unknown.flatMap((found): Gap[] => {
+    if (!("commit" in found.where) || found.correctedBy) return [];
+    const { sha, subject } = found.where.commit;
+    const fix =
+      found.meant &&
+      followUpCommand({ sha }, [{ id: found.meant, relation: "implements" }]);
+    return [
+      {
+        kind: "unknown-id-in-commit",
+        id: found.id,
+        sha,
+        subject,
+        ...(found.meant && { meant: found.meant }),
+        ...(fix && { fix }),
+      },
+    ];
+  });
+
+  const withoutTrailer: Gap[] = code.untraced.map((commit) => {
+    const fix = followUpCommand(commit, commit.likely);
+    return {
       kind: "commit-without-trailer",
       sha: commit.sha,
       subject: commit.subject,
-    }));
+      likely: commit.likely,
+      ...(fix && { fix }),
+    };
+  });
 
   return {
     rows,
@@ -264,15 +318,44 @@ export function trace({
       ...unknownInCommits,
       ...withoutTrailer,
     ],
-    commits: cited,
+    commits: code.commits.map(({ sha, subject, cites }) => ({
+      sha,
+      subject,
+      cites,
+    })),
+    tracedLater: code.tracedLater.map(({ sha, subject, tracedBy }) => ({
+      sha,
+      subject,
+      tracedBy,
+    })),
+    code,
     counts: {
       requirements: rows.length,
-      tested: rows.length - untested.length,
+      tested: rows.length - notTested.size,
+      verified: rows.length - untested.length,
       needs: needs.length,
       validated: validated.length,
       risks: risks.length,
     },
   };
+}
+
+/** `verification: inspection` or `analysis`: verified, with no test. */
+function verifiedOtherwise(row: TraceRow): boolean {
+  return (VERIFICATION_METHODS as readonly string[]).includes(
+    row.verification ?? "",
+  );
+}
+
+/** The lines references were read from, each once. */
+function linesOfReferences(references: CodeReference[]): CodeLine[] {
+  const lines = new Map(
+    references.map(({ path, line, text }) => [
+      `${path}:${line}`,
+      { path, line, text },
+    ]),
+  );
+  return [...lines.values()];
 }
 
 function isLinkProblem(problem: Problem): boolean {

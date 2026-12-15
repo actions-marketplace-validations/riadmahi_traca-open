@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { fileReferences, isCodeFile, trailersOf } from "./code.ts";
+import {
+  fileReferences,
+  isCodeFile,
+  isSkipped,
+  parseChanges,
+  trailersOf,
+} from "./code.ts";
 import { DEFAULT_PREFIXES } from "./kinds.ts";
 
 describe("fileReferences", () => {
@@ -59,10 +65,42 @@ describe("trailersOf", () => {
 });
 
 describe("isCodeFile", () => {
-  test("leaves out records, documentation and dependencies", () => {
+  test("leaves out records and documentation", () => {
     expect(isCodeFile("qms/requirements/REQ-001.md", "qms")).toBe(false);
     expect(isCodeFile("README.md", "qms")).toBe(false);
-    expect(isCodeFile("node_modules/x/index.js", "qms")).toBe(false);
     expect(isCodeFile("src/alarm.ts", "qms")).toBe(true);
+  });
+});
+
+describe("isSkipped", () => {
+  test("leaves out dependencies and build output", () => {
+    expect(isSkipped("node_modules/x/index.js")).toBe(true);
+    expect(isSkipped("web/dist/app.js")).toBe(true);
+    expect(isSkipped("src/alarm.ts")).toBe(false);
+  });
+});
+
+describe("parseChanges", () => {
+  test("reads the lines a commit added and removed, and where each block starts", () => {
+    const output = [
+      "diff --git a/src/alarm.ts b/src/alarm.ts",
+      "--- a/src/alarm.ts",
+      "+++ b/src/alarm.ts",
+      "@@ -3,1 +3,2 @@ export function alarm() {",
+      "-  return 5;",
+      "+  // @req REQ-002",
+      "+  return 10;",
+    ].join("\n");
+    expect(parseChanges(output, /REQ-/)).toEqual([
+      {
+        path: "src/alarm.ts",
+        line: 3,
+        from: 3,
+        text: "",
+        added: true,
+        hunk: true,
+      },
+      { path: "src/alarm.ts", line: 3, text: "  // @req REQ-002", added: true },
+    ]);
   });
 });

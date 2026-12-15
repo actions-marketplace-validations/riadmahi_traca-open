@@ -1,9 +1,9 @@
 import * as z from "zod";
 
 /**
- * The rules a procedure may name in its `rules:` list, and the settings each
- * one takes. The format only says how a rule is written; checking a rule
- * against what happened in a repository is up to the tool that reads it.
+ * The rules a procedure may name in its `rules:` list: what each one says,
+ * the standard's clause it answers and the settings it takes. Checking a
+ * rule against what happened in a repository is up to the tool that reads it.
  */
 export const RULE_IDS = [
   "reviewed-before-merge",
@@ -34,19 +34,6 @@ export type RuleParams = {
 
 export type ParamName = keyof RuleParams;
 
-/** The settings each rule reads; the others are refused. */
-export const RULE_PARAMS: Record<RuleId, ParamName[]> = {
-  "reviewed-before-merge": ["branches", "approvals"],
-  "names-approved-requirement": ["branches"],
-  "tests-pass-before-merge": ["branches"],
-  "requirement-approved-first": ["branches"],
-  "risk-review-on-control-change": [],
-  "soup-assessed": [],
-  "release-signed": ["tags"],
-  "issue-analysed-in-time": ["issues", "days"],
-  "issue-closed-by-another": ["issues"],
-};
-
 export const DEFAULT_PARAMS: RuleParams = {
   branches: ["main"],
   approvals: 1,
@@ -54,6 +41,84 @@ export const DEFAULT_PARAMS: RuleParams = {
   issues: ["Non-conformity", "NC"],
   days: 30,
 };
+
+type RuleSpec = {
+  /** The parameters this rule reads; the others are ignored. */
+  params: ParamName[];
+  /** The standard's clause, for the quality person who looks for it. */
+  clause: string;
+  sentence: (params: RuleParams) => string;
+};
+
+export const CATALOG: Record<RuleId, RuleSpec> = {
+  "reviewed-before-merge": {
+    params: ["branches", "approvals"],
+    clause: "IEC 62304 §5.5.3",
+    sentence: ({ branches, approvals }) =>
+      `Every pull request merged into ${either(branches)} is approved by ${
+        approvals === 1 ? "someone" : `${approvals} people`
+      } other than its author.`,
+  },
+  "names-approved-requirement": {
+    params: ["branches"],
+    clause: "IEC 62304 §5.1.1",
+    sentence: ({ branches }) =>
+      `Every pull request merged into ${either(branches)} names at least one approved requirement.`,
+  },
+  "tests-pass-before-merge": {
+    params: ["branches"],
+    clause: "IEC 62304 §5.6.7",
+    sentence: ({ branches }) =>
+      `Tests pass on the last commit of a pull request before it is merged into ${either(branches)}.`,
+  },
+  "requirement-approved-first": {
+    params: ["branches"],
+    clause: "IEC 62304 §5.2.6",
+    sentence: ({ branches }) =>
+      `A requirement is approved before a pull request that implements it is merged into ${either(branches)}.`,
+  },
+  "risk-review-on-control-change": {
+    params: [],
+    clause: "IEC 62304 §7.4",
+    sentence: () =>
+      "A change to a requirement that reduces a risk is followed by a review of that risk.",
+  },
+  "soup-assessed": {
+    params: [],
+    clause: "IEC 62304 §8.1.2",
+    sentence: () => "Every new dependency has a SOUP assessment.",
+  },
+  "release-signed": {
+    params: ["tags"],
+    clause: "IEC 62304 §5.8",
+    sentence: ({ tags }) =>
+      `Every release tagged ${tags} has a signed frozen version.`,
+  },
+  "issue-analysed-in-time": {
+    params: ["issues", "days"],
+    clause: "ISO 13485 §8.3",
+    sentence: ({ issues, days }) =>
+      `Every issue marked ${either(issues)} is analysed within ${days} days of being opened.`,
+  },
+  "issue-closed-by-another": {
+    params: ["issues"],
+    clause: "ISO 13485 §8.3",
+    sentence: ({ issues }) =>
+      `Every issue marked ${either(issues)} is closed by someone other than the person who opened it.`,
+  },
+};
+
+/** The settings each rule reads; the others are refused. */
+export const RULE_PARAMS = Object.fromEntries(
+  RULE_IDS.map((id) => [id, CATALOG[id].params]),
+) as Record<RuleId, ParamName[]>;
+
+function either(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "any branch";
+  return `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
+// ── In the front matter of a procedure ──────────────────────────────────
 
 const branches = z
   .array(z.string().trim().min(1), {
@@ -90,6 +155,13 @@ const days = z
 
 const PARAM_SCHEMA = { branches, approvals, tags, issues, days } as const;
 
+function catalogEntry(rule: RuleId) {
+  const shape = Object.fromEntries(
+    CATALOG[rule].params.map((name) => [name, PARAM_SCHEMA[name].optional()]),
+  );
+  return z.strictObject({ rule: z.literal(rule), ...shape, source });
+}
+
 /**
  * Where the rule was read, when the procedure's text is kept elsewhere:
  * `QP-007 §4.2`, for the auditor who compares.
@@ -101,13 +173,6 @@ const source = z
   .trim()
   .min(1)
   .optional();
-
-function catalogEntry(rule: RuleId) {
-  const shape = Object.fromEntries(
-    RULE_PARAMS[rule].map((name) => [name, PARAM_SCHEMA[name].optional()]),
-  );
-  return z.strictObject({ rule: z.literal(rule), ...shape, source });
-}
 
 /** A rule no tool can check on its own: someone ticks it and signs. */
 const checkEntry = z.strictObject({
@@ -138,7 +203,7 @@ function unknownSetting(entry: unknown, key: string): string {
       : undefined;
   if (!isRuleId(rule))
     return `A "check" is one sentence only. Remove "${key}".`;
-  const params = RULE_PARAMS[rule];
+  const params = CATALOG[rule].params;
   return params.length === 0
     ? `The rule ${rule} has no settings. Remove "${key}".`
     : `The rule ${rule} does not know "${key}". Its settings are: ${params.join(", ")}.`;
@@ -186,3 +251,31 @@ export const ruleEntrySchema = z
         });
     return z.NEVER;
   });
+
+export function isCheck(entry: RuleEntry): entry is CheckEntry {
+  return "check" in entry;
+}
+
+/** The parameters of a rule, with the defaults for what it leaves out. */
+export function paramsOf(entry: CatalogEntry): RuleParams {
+  const params = { ...DEFAULT_PARAMS };
+  for (const name of CATALOG[entry.rule].params)
+    if (entry[name] !== undefined)
+      Object.assign(params, { [name]: entry[name] });
+  return params;
+}
+
+/** The rule as one plain sentence. */
+export function ruleSentence(entry: RuleEntry): string {
+  if (isCheck(entry)) return entry.check;
+  return CATALOG[entry.rule].sentence(paramsOf(entry));
+}
+
+/** Whether a branch or tag name matches a pattern where `*` stands for anything. */
+export function matches(pattern: string, name: string): boolean {
+  const escaped = pattern
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${escaped}$`).test(name);
+}

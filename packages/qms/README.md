@@ -37,5 +37,9 @@ The main entry points:
 | `fileReferences(path, text)`                     | annotations and test names in one file                         |
 | `trailersOf(message)`                            | `Implements:` / `Verifies:` trailers of a commit               |
 | `trace({ tree, prefixes, references, commits })` | the matrix rows and every gap                                  |
+| `traceCode(input)`                               | what the code and commits say: follow-ups, likely items        |
+| `parseChanges(gitShowOutput, wanted)`            | the lines a commit added and removed, for `trace({ diffs })`   |
+| `untestedIds(requirements, links)`               | requirements with no test, decomposed ones left out            |
+| `ruleSentence(entry)`                            | a procedure rule as one plain sentence                         |
 
 Apache-2.0.

@@ -111,10 +111,146 @@ describe("trace", () => {
   test("counts what is verified and validated", () => {
     expect(result.counts).toEqual({
       requirements: 3,
-      tested: 2,
+      tested: 1,
+      verified: 2,
       needs: 2,
       validated: 1,
       risks: 3,
     });
+  });
+});
+
+describe("trace, with what the commits changed", () => {
+  const code = fileReferences(
+    "src/alarm.ts",
+    "// @req REQ-002\nexport const DELAY = 10;\n",
+    DEFAULT_PREFIXES,
+  );
+  const commit = (
+    sha: string,
+    message: string,
+    files: string[],
+    date: string,
+  ) => ({
+    sha: sha.padEnd(40, "0"),
+    parents: ["p".repeat(40)],
+    author: "Ada Example",
+    email: "ada@example.com",
+    date,
+    subject: message.split("\n")[0],
+    message,
+    files,
+  });
+  const tune = commit(
+    "1a2b3c4",
+    "fix: wait longer",
+    ["src/alarm.ts"],
+    "2026-11-02T10:00:00Z",
+  );
+  const comment = commit(
+    "5d6e7f8",
+    "docs: say why",
+    ["src/alarm.ts"],
+    "2026-11-03T10:00:00Z",
+  );
+  const diffs = new Map([
+    [
+      tune.sha,
+      [
+        {
+          path: "src/alarm.ts",
+          line: 2,
+          from: 2,
+          text: "",
+          added: true,
+          hunk: true as const,
+        },
+        {
+          path: "src/alarm.ts",
+          line: 2,
+          text: "export const DELAY = 5;",
+          added: false,
+        },
+        {
+          path: "src/alarm.ts",
+          line: 2,
+          text: "export const DELAY = 10;",
+          added: true,
+        },
+      ],
+    ],
+    [
+      comment.sha,
+      [
+        {
+          path: "src/alarm.ts",
+          line: 1,
+          from: 1,
+          text: "",
+          added: true,
+          hunk: true as const,
+        },
+        { path: "src/alarm.ts", line: 1, text: "// the alarm", added: false },
+        {
+          path: "src/alarm.ts",
+          line: 1,
+          text: "// the alarm, held",
+          added: true,
+        },
+      ],
+    ],
+  ]);
+  const gapsOf = (commits: ReturnType<typeof commit>[]) =>
+    trace({
+      tree,
+      prefixes: DEFAULT_PREFIXES,
+      references: code,
+      commits,
+      diffs,
+      linesAt: new Map([[tune.sha, code]]),
+    }).gaps.filter((gap) => gap.kind.includes("commit"));
+
+  test("leaves alone a commit that only changed comments", () => {
+    expect(gapsOf([comment])).toEqual([]);
+  });
+
+  test("says what a commit without a trailer likely did, and how to settle it", () => {
+    expect(gapsOf([tune])).toEqual([
+      {
+        kind: "commit-without-trailer",
+        sha: tune.sha,
+        subject: "fix: wait longer",
+        likely: [{ id: "REQ-002", relation: "implements" }],
+        fix: 'git commit --allow-empty -m "chore: trace 1a2b3c4" -m "Implements: REQ-002"',
+      },
+    ]);
+  });
+
+  test("a follow-up commit naming it settles the commit, and a wrong id it cited", () => {
+    const wrong = commit(
+      "9a8b7c6",
+      "feat: alarm\n\nImplements: REQ-020",
+      [],
+      "2026-11-01T10:00:00Z",
+    );
+    const followUp = commit(
+      "abcdef1",
+      "chore: trace 1a2b3c4 and 9a8b7c6\n\nImplements: REQ-002",
+      [],
+      "2026-11-04T10:00:00Z",
+    );
+    const result = trace({
+      tree,
+      prefixes: DEFAULT_PREFIXES,
+      references: code,
+      commits: [followUp, tune, wrong],
+      diffs,
+    });
+    expect(result.gaps.filter((gap) => gap.kind.includes("commit"))).toEqual(
+      [],
+    );
+    expect(result.tracedLater).toEqual([
+      { sha: tune.sha, subject: "fix: wait longer", tracedBy: followUp.sha },
+    ]);
   });
 });

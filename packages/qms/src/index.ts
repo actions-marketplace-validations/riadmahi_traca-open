@@ -12,15 +12,56 @@ export {
 } from "./config.ts";
 export {
   codeReferences,
+  commitRefOf,
   fileReferences,
   isCodeFile,
+  isRecord,
+  isSkipped,
   isTestFile,
+  isTraceable,
+  linesOf,
+  needsDiff,
+  only,
+  onlyRequirementOf,
+  parseChanges,
   SKIPPED_FOLDERS,
   trailersOf,
+  unique,
+  uniqueCites,
   type Cite,
   type CodeLine,
   type CodeReference,
+  type CommitRef,
+  type CommitText,
+  type DiffLine,
 } from "./code.ts";
+export {
+  changedControls,
+  changesBehaviour,
+  codeChanges,
+  onlyComments,
+} from "./code-controls.ts";
+export {
+  citedIds,
+  followUpCommand,
+  traceCode,
+  type CodeChange,
+  type CodeInput,
+  type CodeTrace,
+  type TracedCommit,
+  type TracedLaterCommit,
+  type UnknownId,
+  type UntracedCommit,
+} from "./code-trace.ts";
+export {
+  coverage,
+  isLinked,
+  testedCoverage,
+  untestedIds,
+  verifiedControls,
+  type Coverage,
+  type TraceLink,
+} from "./coverage.ts";
 export {
   itemLine,
   parseItem,
@@ -52,16 +93,28 @@ export {
 export { inverseLinks, linksOf, writtenLinks, type Link } from "./links.ts";
 export type { Parsed, Problem, ProblemCode } from "./problems.ts";
 export {
+  CATALOG,
   DEFAULT_PARAMS,
+  isCheck,
+  matches,
+  paramsOf,
   RULE_IDS,
   RULE_PARAMS,
+  ruleEntrySchema,
+  ruleSentence,
+  type CatalogEntry,
+  type CheckEntry,
+  type ParamName,
   type RuleEntry,
   type RuleId,
+  type RuleParams,
 } from "./procedure-rules.ts";
 export {
+  allPrefixes,
   closestId,
   findReferences,
   type Reference,
+  type ReferenceOptions,
   type Relation,
   type Source,
   type Syntax,
@@ -73,6 +126,7 @@ export {
   PROBABILITY,
   riskLevel,
   SEVERITY,
+  type Estimate,
   type Level,
   type RiskLevel,
   type RiskPolicy,
