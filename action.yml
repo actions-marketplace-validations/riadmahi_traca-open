@@ -1,0 +1,72 @@
+name: Traca qms check
+description: >-
+  Check the qms/ folder against the format and print its trace on pull
+  requests, with the problems and gaps annotated on the files. Runs offline:
+  no Traca account, no token, nothing sent anywhere.
+author: Traca
+branding:
+  icon: check-square
+  color: gray-dark
+inputs:
+  path:
+    description: The repository holding qms/, or the qms/ folder itself.
+    default: "."
+  commits:
+    description: >-
+      Range of commits whose trailers to read, like origin/main..HEAD.
+      "auto" reads the pull request's commits when the base commit is
+      fetched (actions/checkout with fetch-depth 0), else none. "none" reads
+      none.
+    default: auto
+  fail-on:
+    description: >-
+      Gap kinds that fail the check, comma separated, or "all" or "none".
+      Empty keeps the default: dangling-link, unknown-id-in-code,
+      unknown-id-in-commit. Format problems always fail.
+    default: ""
+  summary:
+    description: Write the trace matrix to the job summary ("true" or "false").
+    default: "true"
+  node-version:
+    description: Node.js version to run on, 22 or later.
+    default: "22"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Build the traca command line
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm exec --yes pnpm@10.18.0 -- install --frozen-lockfile --silent
+        npm exec --yes pnpm@10.18.0 -- build >/dev/null
+    - name: Check and trace qms/
+      shell: bash
+      env:
+        TRACA_PATH: ${{ inputs.path }}
+        TRACA_COMMITS: ${{ inputs.commits }}
+        TRACA_FAIL_ON: ${{ inputs.fail-on }}
+        TRACA_SUMMARY: ${{ inputs.summary }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        traca() { node "$GITHUB_ACTION_PATH/packages/cli/dist/bin.js" "$@"; }
+        args=(trace "$TRACA_PATH" --format github)
+        range=""
+        if [ "$TRACA_COMMITS" = "auto" ]; then
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            range="$BASE_SHA..$HEAD_SHA"
+          elif [ -n "$BASE_SHA" ]; then
+            echo "::notice title=Traca::Commit trailers not read: fetch the base commit with actions/checkout fetch-depth: 0."
+          fi
+        elif [ "$TRACA_COMMITS" != "none" ]; then
+          range="$TRACA_COMMITS"
+        fi
+        [ -n "$range" ] && args+=(--commits "$range")
+        [ -n "$TRACA_FAIL_ON" ] && args+=(--fail-on "$TRACA_FAIL_ON")
+        if [ "$TRACA_SUMMARY" = "true" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          traca report "$TRACA_PATH" >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+        traca "${args[@]}"
