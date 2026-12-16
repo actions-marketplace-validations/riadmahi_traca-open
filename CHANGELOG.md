@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-16)
+
+- The action is listed on the GitHub Marketplace as "Traca requirements
+  traceability", with a description short enough for it. Nothing else
+  changed.
+
 ## 0.2.0 (2026-12-15)
 
 `@traca/qms` is now the single source of the qms/ tracing logic that Traca

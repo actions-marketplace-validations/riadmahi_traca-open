@@ -1,8 +1,5 @@
-name: Traca qms check
-description: >-
-  Check the qms/ folder against the format and print its trace on pull
-  requests, with the problems and gaps annotated on the files. Runs offline:
-  no Traca account, no token, nothing sent anywhere.
+name: Traca requirements traceability
+description: Trace requirements, risks and tests in qms/ on every pull request, for medical device software. Offline, no token.
 author: Traca
 branding:
   icon: check-square

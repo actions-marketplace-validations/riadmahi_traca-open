@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # to read the pull request's commit trailers
-      - uses: riadmahi/traca-open@v0 # or pin v0.2.0 or a full commit SHA
+      - uses: riadmahi/traca-open@v0 # or pin v0.2.1 or a full commit SHA
 ```
 
 ## Inputs

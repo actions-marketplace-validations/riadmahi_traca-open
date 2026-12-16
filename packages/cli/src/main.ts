@@ -14,7 +14,7 @@ import type { ReportFormat } from "./report.ts";
 import { locate } from "./repository.ts";
 import { USAGE, UsageError } from "./usage.ts";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 export async function main(
   argv: string[],

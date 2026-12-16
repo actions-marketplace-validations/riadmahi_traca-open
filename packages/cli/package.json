@@ -1,6 +1,6 @@
 {
   "name": "@traca/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check a qms/ folder and print its requirements traceability matrix and gaps, offline.",
   "license": "Apache-2.0",
   "type": "module",
