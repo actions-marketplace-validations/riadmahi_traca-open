@@ -20,9 +20,9 @@
     "illustrations": "node scripts/illustrations.mjs"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.0",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.18.0",
-    "eslint": "^9.39.0",
+    "eslint": "^10.17.0",
     "prettier": "^3.6.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.46.0",
