@@ -1,5 +1,5 @@
 {
-  "name": "traca-open",
+  "name": "traca",
   "private": true,
   "description": "Requirements traceability in Git: the qms/ format, the traca command line and a GitHub pull request check.",
   "license": "Apache-2.0",
