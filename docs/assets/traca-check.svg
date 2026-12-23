@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="552" height="126" viewBox="0 0 552 126" role="img" aria-label="Output of traca check on the example: 9 items read, no problems">
   <title>Output of traca check on the example: 9 items read, no problems</title>
-  <rect width="552" height="126" rx="16" fill="#0e1834"/>
-  <rect x="0.5" y="0.5" width="551" height="125" rx="15.5" fill="none" stroke="rgba(255, 255, 255, 0.1)"/>
+  <rect width="552" height="126" fill="#26251f"/>
+  <rect x="0.5" y="0.5" width="551" height="125" fill="none" stroke="rgba(255, 255, 255, 0.1)"/>
   <path d="M0 40.5 H552" stroke="rgba(255, 255, 255, 0.1)"/>
   <circle cx="22" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
   <circle cx="37" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
   <circle cx="52" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
-  <text x="24" y="70" fill="#ece5d8">&gt; traca check examples</text>
-  <text x="24" y="91" fill="#ece5d8">9 items read, no problems (qms/ format 0.1).</text>
+  <text x="24" y="70" fill="#f4f3ec"><tspan fill="#ef7d4b">&gt;</tspan> traca check examples</text>
+  <text x="24" y="91" fill="#f4f3ec">9 items read, no problems (qms/ format 0.1).</text>
   </g>
 </svg>

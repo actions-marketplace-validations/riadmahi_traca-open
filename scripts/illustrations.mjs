@@ -21,16 +21,16 @@ function traca(args, cwd) {
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// Traca's night palette, as on its landing: amber prompt, sage checks.
+// Traca's ink and paper, as on its site: a coral prompt, sage checks.
 const COLORS = {
-  night: "#0e1834",
-  text: "#ece5d8",
-  dim: "rgba(236, 229, 216, 0.6)",
-  prompt: "#f2a93b",
+  night: "#26251f",
+  text: "#f4f3ec",
+  dim: "rgba(244, 243, 236, 0.62)",
+  prompt: "#ef7d4b",
   ok: "#bfd1b0",
-  bad: "#ec6a5a",
-  warn: "#f2a93b",
-  path: "#c9d5f0",
+  bad: "#ff9a7b",
+  warn: "#f6dc7f",
+  path: "#b7d0fa",
 };
 
 /** Wraps long lines at `width` characters, keeping their indent. */
@@ -74,13 +74,15 @@ function terminal(command, output, { width = 92, title }) {
       const match = /^(\S+?)( {2}(?:warning|error): .*)$/.exec(line);
       if (match)
         return `<text x="24" y="${y}"><tspan fill="${COLORS.path}">${escape(match[1])}</tspan><tspan fill="${colorOf(line)}">${escape(match[2])}</tspan></text>`;
+      if (line.startsWith("> "))
+        return `<text x="24" y="${y}" fill="${COLORS.text}"><tspan fill="${COLORS.prompt}">&gt;</tspan>${escape(line.slice(1))}</text>`;
       return `<text x="24" y="${y}" fill="${colorOf(line)}">${escape(line)}</text>`;
     })
     .join("\n  ");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escape(title)}">
   <title>${escape(title)}</title>
-  <rect width="${w}" height="${h}" rx="16" fill="${COLORS.night}"/>
-  <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="15.5" fill="none" stroke="rgba(255, 255, 255, 0.1)"/>
+  <rect width="${w}" height="${h}" fill="${COLORS.night}"/>
+  <rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" fill="none" stroke="rgba(255, 255, 255, 0.1)"/>
   <path d="M0 40.5 H${w}" stroke="rgba(255, 255, 255, 0.1)"/>
   <circle cx="22" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
   <circle cx="37" cy="20" r="5" fill="rgba(255, 255, 255, 0.2)"/>
