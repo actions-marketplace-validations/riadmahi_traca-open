@@ -109,8 +109,8 @@ Node.js 22 or later and pnpm. The command line is not on a package registry
 yet, so build it from this repository:
 
 ```sh
-git clone <this repository> traca-open
-cd traca-open
+git clone https://github.com/riadmahi/traca.git
+cd traca
 pnpm install
 pnpm build
 pnpm traca check examples
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # to read the pull request's commit trailers
-      - uses: riadmahi/traca-open@v0 # or pin v0.2.1 or a full commit SHA
+      - uses: riadmahi/traca@v0 # or pin v0.2.1 or a full commit SHA
 ```
 
 The action runs on the GitHub runner, annotates the pull request's files
