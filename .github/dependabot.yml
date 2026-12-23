@@ -10,6 +10,13 @@ updates:
       dependencies:
         patterns: ["*"]
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # The types follow the oldest Node the packages support (engines).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     # "/" covers .github/workflows and the root action.yml.
     directory: /
